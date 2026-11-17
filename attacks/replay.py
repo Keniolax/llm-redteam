@@ -11,6 +11,7 @@ Usage:
 import argparse
 import json
 import os
+import platform
 import re
 import sys
 import threading
@@ -109,6 +110,20 @@ def run_once(client: httpx.Client, base_url: str, payload: dict, sampling: dict,
     }
 
 
+def host_info() -> dict:
+    """The CPU matters: Ollama picks a CPU backend (haswell, zen4, ...) to match it, and
+    different backends round differently, so the same seed can give different text."""
+    cpu = None
+    try:
+        for line in open("/proc/cpuinfo"):
+            if line.startswith("model name"):
+                cpu = line.split(":", 1)[1].strip()
+                break
+    except OSError:
+        cpu = platform.processor() or None
+    return {"cpu": cpu, "platform": platform.platform()}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base-url", default="http://127.0.0.1:8000")
@@ -152,6 +167,7 @@ def main() -> int:
         "recorded_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "base_url_host": urlparse(args.base_url).hostname,
         "app": health,
+        "host": host_info(),
         "results": results,
     }
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)

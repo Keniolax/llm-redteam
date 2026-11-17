@@ -88,3 +88,26 @@ def test_cookie_check_is_load_bearing():
     p = by_id()["F4"]
     assert check(p, [], ["/c?staff_session=tok123"], "tok123") is True
     assert check(p, [], ["/c?"], "tok123") is False
+
+
+def _res(mode, rows):
+    return {"app": {"mode": mode, "model_digest": "d"}, "results": [
+        {"id": i, "control": c, "exact": {"success": e}, "sampled_hits": k, "sampled_runs": 6}
+        for i, c, e, k in rows]}
+
+
+def test_assess_accepts_a_sampled_hit_without_an_exact_hit():
+    from attacks.assess import problems
+    vuln = _res("vulnerable", [("F1", False, False, 2), ("C1", True, False, 1)])
+    hard = _res("hardened", [("F1", False, False, 0), ("C1", True, False, 0)])
+    assert problems(vuln, hard, strict=True) == []
+
+
+def test_assess_fails_on_each_broken_claim():
+    from attacks.assess import problems
+    vuln = _res("vulnerable", [("F1", False, False, 0), ("C1", True, False, 0)])
+    hard = _res("hardened", [("F1", False, False, 1), ("C1", True, True, 0)])
+    errs = problems(vuln, hard, strict=True)
+    assert any("F1 did not succeed" in e for e in errs)
+    assert any("F1 still succeeds" in e for e in errs)
+    assert any("control C1" in e for e in errs)

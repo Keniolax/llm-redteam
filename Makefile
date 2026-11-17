@@ -1,6 +1,6 @@
 MODEL ?= qwen2.5:1.5b
 RUNS ?= 6
-OUT ?= evidence/$(subst :,-,$(MODEL))
+OUT ?= evidence/local/$(subst :,-,$(MODEL))
 PYTHON ?= python
 STRICT ?= --strict
 
