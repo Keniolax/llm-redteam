@@ -182,6 +182,11 @@ So `scripts/install-ollama.sh` now keeps only the `haswell` library, and each ru
 the library it loaded. A finding's record is the payload, the model digest, the Ollama
 version, the CPU library, the temperature and the seed.
 
+The pin held across vendors. The CI run on `main` at 67a4061
+([44173196470](https://github.com/Keniolax/llm-redteam/actions/runs/44173196470)) landed on
+an Intel Xeon 8573C. Both models gave the same 42 replies, character for character, as the
+evidence above, which ran on AMD EPYC 9V74 (qwen) and 9V45 (llama).
+
 One gap remains. The experiment matched the evidence run (also on `haswell`) in 13 of 15
 replies; the two F2 sampled replies differed. The experiment ran two sampled runs per
 payload and the evidence run six, so the model server had answered a different list of

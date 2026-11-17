@@ -3,7 +3,9 @@ name: redteam
 on:
   push:
     branches: [main]
+    paths-ignore: ["**.md", "diagram/**"]
   pull_request:
+    paths-ignore: ["**.md", "diagram/**"]
   workflow_dispatch:
     inputs:
       runs:
