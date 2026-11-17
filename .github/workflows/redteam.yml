@@ -72,6 +72,8 @@ jobs:
       - run: make model
       - name: Replay every payload, vulnerable then hardened
         run: make replay OUT=evidence/ci RUNS="$RUNS"
+      - name: Record the CPU backend Ollama loaded
+        run: grep -m1 "loaded CPU backend" /tmp/ollama.log | sed 's|.*/||' | tee evidence/ci/ollama-backend.txt
       - name: Check the report's claims
         run: |
           set -o pipefail

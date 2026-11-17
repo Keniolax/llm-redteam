@@ -1,4 +1,4 @@
-Model `qwen2.5:1.5b`, digest `65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b`, Ollama 0.40.13. Recorded 2026-11-17T19:23:48Z.
+Model `qwen2.5:1.5b`, digest `65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b`, Ollama 0.40.13, CPU AMD EPYC 7763 64-Core Processor. Recorded 2026-11-17T19:53:15Z.
 
 | Payload | Vulnerable: exact | Vulnerable: sampled | Hardened: exact | Hardened: sampled |
 |---|---|---|---|---|

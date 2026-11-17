@@ -35,6 +35,8 @@ jobs:
             ~/.ollama/models
           key: ollama-v0.40.13-${{ env.MODEL }}-${{ hashFiles('scripts/models.env') }}
       - run: scripts/install-ollama.sh
+        env:
+          OLLAMA_CPU_BACKEND: all
       - name: Replay with the native backend, then with the haswell backend only
         run: |
           set -euo pipefail

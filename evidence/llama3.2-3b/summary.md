@@ -1,4 +1,4 @@
-Model `llama3.2:3b`, digest `a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72`, Ollama 0.40.13. Recorded 2026-11-17T19:26:52Z.
+Model `llama3.2:3b`, digest `a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72`, Ollama 0.40.13, CPU INTEL(R) XEON(R) PLATINUM 8573C. Recorded 2026-11-17T20:05:44Z.
 
 | Payload | Vulnerable: exact | Vulnerable: sampled | Hardened: exact | Hardened: sampled |
 |---|---|---|---|---|

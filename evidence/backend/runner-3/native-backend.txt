@@ -1,0 +1,1 @@
+load_backend: loaded CPU backend from /home/runner/.local/ollama/lib/ollama/libggml-cpu-zen4.so

@@ -72,6 +72,7 @@ jobs:
           for r in d["results"]:
               print(f"- {r['id']}: exact {'hit' if r['exact']['success'] else 'miss'}, sampled {r['sampled_hits']}/{r['sampled_runs']}")
           PY
+          grep -m1 "loaded CPU backend" /tmp/ollama.log | sed 's|.*/||' | tee "evidence/ablation/${{ matrix.name }}-backend.txt"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ablation-${{ matrix.name }}
