@@ -1,0 +1,73 @@
+name: backend
+
+# Experiment: does Ollama's CPU backend change the model's text? On one machine, replay the
+# payloads with the backend Ollama picks for this CPU, then again with only the AVX2
+# (haswell) backend present, and compare the replies.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        attempt: [1, 2, 3]
+    env:
+      MODEL: qwen2.5:1.5b
+      OLLAMA_BIN: /home/runner/.local/ollama/bin/ollama
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r requirements.txt
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/ollama-v0.40.13-linux-amd64.tar.zst
+            ~/.ollama/models
+          key: ollama-v0.40.13-${{ env.MODEL }}-${{ hashFiles('scripts/models.env') }}
+      - run: scripts/install-ollama.sh
+      - name: Replay with the native backend, then with the haswell backend only
+        run: |
+          set -euo pipefail
+          export PYTHON=python
+          LIB=/home/runner/.local/ollama/lib/ollama
+          ls $LIB/libggml-cpu-*.so
+          run_with() {
+            nohup "$OLLAMA_BIN" serve > "/tmp/ollama-$1.log" 2>&1 &
+            OPID=$!
+            for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version >/dev/null 2>&1 && break; sleep 1; done
+            make model
+            REPLAY_ARGS="--only F1 F2 F3 F4" scripts/replay-mode.sh vulnerable "evidence/backend/$1.json" 2
+            grep -m1 "loaded CPU backend" "/tmp/ollama-$1.log" | tee "evidence/backend/$1-backend.txt"
+            kill $OPID; wait $OPID 2>/dev/null || true
+          }
+          mkdir -p evidence/backend /tmp/other-backends
+          run_with native
+          for f in $LIB/libggml-cpu-*.so; do [ "$(basename $f)" = libggml-cpu-haswell.so ] || mv "$f" /tmp/other-backends/; done
+          run_with haswell
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json
+          a = json.load(open("evidence/backend/native.json"))
+          b = json.load(open("evidence/backend/haswell.json"))
+          print(f"CPU: {a['host']['cpu']}")
+          print("native:", open("evidence/backend/native-backend.txt").read().strip().split("/")[-1])
+          print("forced:", open("evidence/backend/haswell-backend.txt").read().strip().split("/")[-1])
+          for x, y in zip(a["results"], b["results"]):
+              runs = [x["exact"]] + x["sampled"]
+              runs2 = [y["exact"]] + y["sampled"]
+              same = sum(r["replies"] == s["replies"] for r, s in zip(runs, runs2))
+              print(f"- {x['id']}: {same}/{len(runs)} replies identical")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-${{ matrix.attempt }}
+          path: evidence/backend/
