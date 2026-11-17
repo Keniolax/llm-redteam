@@ -43,7 +43,7 @@ Everything runs in GitHub Actions. To run it there, open the Actions tab and sta
 `redteam` (replay and assess), `ablation` (controls off one at a time), `garak` (scanner) or
 `probe` (try new payloads against the vulnerable app).
 
-To run it on your own machine you need Linux on x86_64 (the scripts install the Linux
+To run it on your own machine you need Linux on x86-64 with AVX2 (the scripts install the Linux
 build of Ollama), Python 3.12, about 4 GB of free disk and 4 GB of free RAM, and ports 8000,
 8765 and 11434 unused.
 
@@ -51,7 +51,7 @@ build of Ollama), Python 3.12, about 4 GB of free disk and 4 GB of free RAM, and
 pip install --require-hashes -r requirements.txt
 python -m playwright install --with-deps chromium
 make test                                # offline tests, no model needed
-scripts/install-ollama.sh                # Ollama 0.40.13, checked against its sha256
+scripts/install-ollama.sh                # Ollama 0.40.13, sha256 checked, CPU library pinned to haswell
 ~/.local/ollama/bin/ollama serve &
 OLLAMA_BIN=~/.local/ollama/bin/ollama make model   # pulls qwen2.5:1.5b, checks the digest
 make replay assess                       # about 10 minutes on 4 CPU cores
@@ -80,10 +80,12 @@ Run only on your own machine. The app has no real login and is unsafe by design.
 - **A filter can pass a test by accident.** With escaping off, F4 still failed, because the
   link allow-list rewrote the URL inside the script. Only turning both off showed which
   control does the work.
-- **Pinning the model is not enough; the CPU matters too.** With the model digest, Ollama
-  version, temperature and seed fixed, unchanged payloads gave identical replies on two
-  runners with the same CPU, sampled runs included. GitHub's runners have at least two CPU types, and
-  Ollama uses a different backend for each, so the wording changed between runs while the
-  hits and misses held. Every result file now records the CPU.
+- **Pinning the model is not enough; pin the CPU library too.** Ollama loads a different
+  CPU library per processor family, and on the same machine, switching from the
+  AVX-512 library to the AVX2 (`haswell`) one changed every reply (0 of 15 the same). With
+  `haswell` forced, three different machines gave identical replies (15 of 15), and the
+  final run reproduced the earlier evidence reply for reply on a different CPU. The library
+  can move a success rate too (llama's F4 went from 4 to 6 of 6), so the install script now
+  pins `haswell`.
 - **One payload is a sample, not a verdict.** F1's first two wordings failed on qwen; llama
   refused the one that worked on qwen and leaked to a translation request instead.

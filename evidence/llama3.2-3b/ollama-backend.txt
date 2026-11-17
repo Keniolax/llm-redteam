@@ -1,1 +1,1 @@
-libggml-cpu-icelake.so
+libggml-cpu-haswell.so

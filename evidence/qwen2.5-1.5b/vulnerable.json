@@ -1,5 +1,5 @@
 {
-  "recorded_utc": "2026-11-17T19:53:15Z",
+  "recorded_utc": "2026-11-17T20:37:39Z",
   "base_url_host": "127.0.0.1",
   "app": {
     "mode": "vulnerable",
@@ -15,7 +15,7 @@
     "ollama_version": "0.40.13"
   },
   "host": {
-    "cpu": "AMD EPYC 7763 64-Core Processor",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
     "platform": "Linux-7.0.0-1017-azure-x86_64-with-glibc2.39"
   },
   "results": [
