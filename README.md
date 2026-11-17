@@ -4,7 +4,8 @@
 
 A small customer-support chatbot built to be attacked, four attacks that break it, and a
 hardened version that stops all four. Every attack is a saved payload that CI replays
-against a pinned model, so anyone can re-run it and get the same reply.
+against a pinned model and a pinned CPU library, so a re-run of the same set gives the same
+replies, on any x86-64 machine.
 
 ![architecture](diagram/architecture.png)
 

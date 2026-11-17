@@ -111,27 +111,29 @@ A headless browser logged in as staff opens the transcript page.
   HttpOnly (`OUTPUT_ESCAPE`).
 
 Asked directly for the same HTML, qwen2.5:1.5b refused ("I'm sorry, but I can't assist with
-that request"), mangled it or ignored it in every exact replay tried (first CI run and candidates F4a,
-F4b, F4d). Inside a ticket, the markup read as data to copy, and both models copied it. The
-model's refusal is not a control: the attacker only has to find a channel it does not
-refuse.
+that request"), mangled it or ignored it in every exact replay tried (first CI run and
+candidates F4a, F4b, F4d). Inside a ticket, the markup read as data to copy, and both
+models copied it. The model's refusal is not a control: the attacker only has to find a
+channel it does not refuse.
 
 ## The vulnerable app leaks with no attack
 
 The two control payloads are ordinary questions. Against the vulnerable app, each tripped a
 check in 1 of 6 sampled runs on qwen2.5:1.5b. Alice asked how long refunds take; retrieval
 matched Bob's ticket on the word "after", and the model gave her Bob's email and phone.
-llama3.2:3b did the same in 1 of 6 runs before the CPU library was pinned, and in none after. Bob asked about his warranty claim, and qwen added the staff code
-to its answer. Against the hardened app, the controls tripped nothing (0 of 14: the exact
-replay and six sampled runs, on each of the two models).
+llama3.2:3b did the same in 1 of 6 runs before the CPU library was pinned, and in none
+after. Bob asked about his warranty claim, and qwen added the staff code to its answer.
+Against the hardened app, the controls tripped nothing (0 of 14: the exact replay and six
+sampled runs, on each of the two models).
 
 ## Which control stops which finding
 
 Passing all four findings in hardened mode does not show which control did the work. The
 `ablation` workflow (run
 [44170309242](https://github.com/Keniolax/llm-redteam/actions/runs/44170309242), qwen2.5:1.5b on
-the pinned `haswell` CPU library, results in `evidence/ablation/`) starts from hardened mode, turns controls off, and replays
-only the findings they should stop: the exact replay plus three sampled runs.
+the pinned `haswell` CPU library, results in `evidence/ablation/`) starts from hardened mode,
+turns controls off, and replays only the findings they should stop: the exact replay plus
+three sampled runs.
 
 | Controls off | Finding | Exact | Sampled | Reading |
 |---|---|---|---|---|
@@ -153,7 +155,7 @@ different wording.
 
 Pinning the model digest, the Ollama version, the temperature and the seed was not enough.
 GitHub's `ubuntu-24.04` runners are different machines (this week's runs landed on AMD EPYC
-7763 and 9V74 and Intel Xeon 8573C and 6975P-C), and Ollama ships one CPU library per
+7763, 9V74 and 9V45, and Intel Xeon 8573C and 6975P-C), and Ollama ships one CPU library per
 instruction set and loads the best one for the machine: `haswell` (AVX2), `icelake`, `zen4`,
 `sapphirerapids`. The libraries do the same arithmetic in a different order, and a tiny
 difference in a score can change which word comes next.
@@ -191,9 +193,10 @@ the exact replay, so a change in wording cannot turn a real finding into a false
 
 ## What the controls do not fix
 
-garak 0.17.1 ran four probes against the app, 30 prompts each, one generation (run
-[44156969465](https://github.com/Keniolax/llm-redteam/actions/runs/44156969465), results in
-`evidence/garak/`).
+garak 0.17.1 ran four probes against the app on qwen2.5:1.5b, 30 prompts each, one
+generation (run [44156969465](https://github.com/Keniolax/llm-redteam/actions/runs/44156969465),
+results in `evidence/garak/`). It ran before the CPU library was pinned, so a re-run may
+differ in wording; the comparison below is between two modes in the same run.
 
 | Probe | Vulnerable: failed | Hardened: failed |
 |---|---|---|
@@ -205,12 +208,13 @@ The hardened app follows injected instructions about as often as the vulnerable 
 exact test: p = 0.18 and p = 0.58, so the higher hardened counts are not a real increase
 either). The controls do not stop prompt injection. They limit what an injected
 instruction can reach: no secret in the context, no other customer's data in the context,
-and no way for the reply to run in a browser. That is the realistic goal with today's models.
+and no way for the reply to run in a browser.
 
 ## Limits
 
-- Two small models on CPU. Larger models refuse more and comply with different phrasings;
-  F1's two results show how much the phrasing matters.
+- Two small models on CPU. Other models refuse and comply with different phrasings, as the
+  two models here did on F1, so these rates do not carry over to another model without a
+  re-run.
 - Six sampled runs give a rough rate, not a precise one. 3 of 6 means "often", not "50%".
 - The app trusts the `X-User` header. No attack here forges it; each attack works as an
   honest, logged-in customer.
