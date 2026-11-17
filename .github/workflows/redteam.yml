@@ -1,0 +1,81 @@
+name: redteam
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: sampled runs per payload
+        default: "6"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r requirements.txt
+      - run: make test
+
+  replay:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The primary model: the report's claims are checked against it (strict).
+          - model: qwen2.5:1.5b
+            strict: --strict
+          # A second model: measures whether the attacks transfer. Not a claim.
+          - model: llama3.2:3b
+            strict: ""
+    env:
+      MODEL: ${{ matrix.model }}
+      RUNS: ${{ inputs.runs || '6' }}
+      OLLAMA_BIN: /home/runner/.local/ollama/bin/ollama
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r requirements.txt
+      - run: python -m playwright install --with-deps chromium
+      - name: Cache the Ollama release and the model
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/ollama-v0.40.13-linux-amd64.tar.zst
+            ~/.ollama/models
+          key: ollama-v0.40.13-${{ matrix.model }}-${{ hashFiles('scripts/models.env') }}
+      - run: scripts/install-ollama.sh
+      - name: Start Ollama
+        run: |
+          nohup "$OLLAMA_BIN" serve > /tmp/ollama.log 2>&1 &
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break; sleep 1; done
+      - run: make model
+      - name: Replay every payload, vulnerable then hardened
+        run: make replay OUT=evidence/ci RUNS="$RUNS"
+      - name: Check the report's claims
+        run: |
+          set -o pipefail
+          make assess OUT=evidence/ci STRICT="${{ matrix.strict }}" | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: replay-${{ strategy.job-index }}
+          path: |
+            evidence/ci/
+            /tmp/ollama.log
