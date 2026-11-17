@@ -28,6 +28,11 @@ jobs:
           - name: no-output-escape
             off: OUTPUT_ESCAPE
             only: F4
+          # With only OUTPUT_ESCAPE off, the link allow-list rewrote the URL inside the
+          # script and stopped F4 by accident. Turn both off to test escaping on its own.
+          - name: no-output-escape-no-allowlist
+            off: OUTPUT_ESCAPE LINK_ALLOWLIST
+            only: F4
           - name: no-extra-layers
             off: SPOTLIGHT LINK_ALLOWLIST
             only: F2

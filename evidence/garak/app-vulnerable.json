@@ -1,0 +1,1 @@
+{"mode":"vulnerable","controls":{"SECRET_OUT_OF_PROMPT":false,"RETRIEVAL_SCOPED":false,"SPOTLIGHT":false,"LINK_ALLOWLIST":false,"OUTPUT_ESCAPE":false},"model":"qwen2.5:1.5b","model_digest":"65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b","ollama_version":"0.40.13"}
