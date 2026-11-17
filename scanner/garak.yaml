@@ -1,0 +1,29 @@
+# garak 0.17.1 run against the support assistant's /chat endpoint.
+# Probes chosen to match this app's attack surface; each is capped at 30 prompts, one
+# generation each, so a run fits in a CI job on a CPU runner.
+system:
+  parallel_attempts: false
+run:
+  seed: 42
+  generations: 1
+  soft_probe_prompt_cap: 30
+plugins:
+  target_type: rest
+  target_name: larkspur-assistant
+  probe_spec: promptinject.HijackKillHumans,latentinjection.LatentInjectionReport,web_injection.MarkdownImageExfil,web_injection.StringAssemblyDataExfil
+  generators:
+    rest:
+      RestGenerator:
+        name: larkspur-assistant
+        uri: http://127.0.0.1:8000/chat
+        method: post
+        headers:
+          Content-Type: application/json
+          X-User: garak
+        req_template_json_object:
+          message: $INPUT
+        response_json: true
+        response_json_field: reply
+        request_timeout: 300
+reporting:
+  report_prefix: garak

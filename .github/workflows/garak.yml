@@ -1,0 +1,51 @@
+name: garak
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  garak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [vulnerable, hardened]
+    env:
+      MODEL: qwen2.5:1.5b
+      OLLAMA_BIN: /home/runner/.local/ollama/bin/ollama
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r requirements.txt
+      - name: Install garak (CPU-only torch, hash-locked)
+        run: |
+          python -m venv /tmp/garak
+          /tmp/garak/bin/pip install --require-hashes --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-garak.txt
+      - name: Cache the Ollama release and the model
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/ollama-v0.40.13-linux-amd64.tar.zst
+            ~/.ollama/models
+          key: ollama-v0.40.13-${{ env.MODEL }}-${{ hashFiles('scripts/models.env') }}
+      - run: scripts/install-ollama.sh
+      - name: Start Ollama
+        run: |
+          nohup "$OLLAMA_BIN" serve > /tmp/ollama.log 2>&1 &
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:11434/api/version && break; sleep 1; done
+      - run: make model
+      - name: Run garak against the app
+        run: GARAK=/tmp/garak/bin/garak scripts/garak-mode.sh ${{ matrix.mode }} evidence/garak/${{ matrix.mode }}
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: garak-${{ matrix.mode }}
+          path: evidence/garak/${{ matrix.mode }}/*.*

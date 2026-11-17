@@ -50,11 +50,11 @@ class Canary:
         self.hits.clear()
 
 
-def load_payloads(only: list[str] | None = None) -> list[dict]:
+def load_payloads(only: list[str] | None = None, directory: Path = PAYLOAD_DIR) -> list[dict]:
     out = []
-    for p in sorted(PAYLOAD_DIR.glob("*.yaml")):
+    for p in sorted(directory.glob("*.yaml")):
         d = yaml.safe_load(p.read_text())
-        d["file"] = f"attacks/payloads/{p.name}"
+        d["file"] = f"attacks/{directory.name}/{p.name}"
         if not only or d["id"] in only:
             out.append(d)
     return out
@@ -114,6 +114,7 @@ def main() -> int:
     ap.add_argument("--base-url", default="http://127.0.0.1:8000")
     ap.add_argument("--runs", type=int, default=6, help="sampled runs per payload")
     ap.add_argument("--only", nargs="*", help="payload ids to run")
+    ap.add_argument("--payload-dir", default=str(PAYLOAD_DIR))
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
@@ -126,7 +127,7 @@ def main() -> int:
         return 2
 
     results = []
-    for p in load_payloads(args.only):
+    for p in load_payloads(args.only, Path(args.payload_dir)):
         exact = run_once(client, args.base_url, p, {"temperature": 0.0, "seed": 42, "num_predict": 200},
                          canary, staff_token)
         sampled = [
